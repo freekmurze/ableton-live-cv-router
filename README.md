@@ -40,7 +40,7 @@ An amber line marks a missing connection. If you switch to another interface, yo
 
 ## Testing
 
-I loaded the version before CC support in Ableton Live on a Mac with an ES-9 connected. My output settings survived the upgrade, and Pause and Unpause stopped and restarted audio. The CC tests used virtual CoreMIDI and a simulated Kenter connection with BlackHole 2ch. I haven't measured this version's voltages at the jacks.
+I run CV Router in Ableton Live on a Mac with an ES-9 connected. My output settings survived each upgrade, and Pause and Unpause stopped and restarted audio. The CC tests used virtual CoreMIDI and a simulated Kenter connection with BlackHole 2ch. I haven't measured this version's voltages at the jacks.
 
 ## Changelog
 
