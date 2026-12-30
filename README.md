@@ -1,0 +1,71 @@
+# CV Router for Ableton Live
+
+I wanted to play several voices on my modular synth without adding a track with CV Instrument for each MIDI channel. CV Router is a Max for Live device that turns notes on up to 16 MIDI channels into control voltages from one track.
+
+![CV Router running with two voices on outputs 9 through 13](docs/cv-output-running.png)
+
+## Usage at a glance
+
+Here's how I'd patch two voices. On channel 1, output 9 opens the envelope, 10 sets the oscillator's pitch and 11 controls how loud the note is. For the second voice I only need a gate and pitch, so I've assigned outputs 12 and 13 to channel 2.
+
+Both pictures are renders of the device with example settings. Check your interface's routing before using those numbers.
+
+## Installation
+
+You'll need a Mac, Ableton Live with Max for Live and Max 9, a MIDI source and an audio interface with DC-coupled outputs. The voltage calculations assume ±10 V at full scale, as on the Expert Sleepers ES-9.
+
+1. [Download ableton-live-cv-router](https://github.com/freekmurze/ableton-live-cv-router/archive/refs/heads/main.zip), unzip it and put the folder somewhere you'll keep it.
+2. Open Terminal in that folder and run `sh MaxForLive/build.sh` once. If you don't have Apple's command line tools, run `xcode-select --install` first.
+3. Drag [CV Router.amxd](MaxForLive/CV%20Router.amxd) onto an empty audio track with `No Input`. Keep the entire `MaxForLive` folder together.
+
+## Usage
+
+Disconnect speakers, headphones and modules first. CV Router writes directly to the interface. Live's volume, mute and transport won't stop it. Saved routes start when you reopen the Set, even if you saved it while paused.
+
+1. Leave all rows off. Choose your audio output and MIDI input. CV Router listens to the MIDI port directly, so it knows which channel each note came in on.
+2. Check which Core Audio output feeds the jack you want. On an ES-9, USB output 9 can feed jack 1. Make sure the mixer doesn't also send it to your monitors.
+3. Set that row to `Ch 1` and `Gate`, then switch it on. With a meter, check for about 5 V while you hold a note and 0 V when you release it. Press `Pause` while holding a note and check for 0 V again before patching your synth.
+
+![CV Router paused with the amber Unpause button](docs/cv-output-paused.png)
+
+Click `Unpause` and play a new note. Add `Pitch` on the same channel for 1 V per octave. MIDI note 60 gives you 0 V and 72 gives you 1 V. `Velocity` goes up to 5 V at 127. Both keep their last value when you release the key. For drums, a gate per channel is often enough.
+
+The `Outputs` menu changes which eight rows you see. The other pages keep playing. If you use Kenter, choose `Kenter CV` to let Kenter Bridge send notes early for tighter timing. You don't need Kenter to use the device.
+
+## Troubleshooting
+
+An amber line marks a missing connection. If you switch to another interface, you'll need to turn the outputs back on. If Live asks you to reload, quit Live, run the build command again and reopen the Set. The [setup guide](docs/setup.md) covers routing, retriggers and timing.
+
+## Testing
+
+The Mac helper was tested with a virtual CoreMIDI source and BlackHole 2ch on macOS. The tests use simulated buffers for the ES-9 and a mock for Live's controls. This standalone version hasn't been tested in Live or measured on physical hardware.
+
+## Changelog
+
+See the [commit history](https://github.com/freekmurze/ableton-live-cv-router/commits/main/) for changes.
+
+## Contributing
+
+Pull requests are welcome. If you're reporting a routing issue, please include your interface, its channel mapping and your versions of macOS and Live.
+
+## Security
+
+Please report security issues privately to [Freek Van der Herten](https://freek.dev) rather than opening a public issue.
+
+## Credits
+
+[Freek Van der Herten](https://github.com/freekmurze). The device generator uses [py2max](https://github.com/shakfu/py2max).
+
+## License
+
+CV Router is available under the [MIT license](LICENSE.md).
+
+## Building from source
+
+The `.amxd` is already in the repo. If you change the layout, regenerate it with [uv](https://docs.astral.sh/uv/). Run these commands from the project folder on a Mac with Apple's command line tools and Node.js installed.
+
+```sh
+uv run MaxForLive/device.py
+sh MaxForLive/build.sh test
+node MaxForLive/test-control.cjs
+```
