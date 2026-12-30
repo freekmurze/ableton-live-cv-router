@@ -19,7 +19,7 @@ const max = {
   addHandlers(map) { Object.assign(handlers, map) },
   outlet(name, ...args) { controller[name](...args) },
 }
-runInNewContext(readFileSync(`${__dirname}/cv-router-host-v13.js`, 'utf8'), {
+runInNewContext(readFileSync(`${__dirname}/cv-router-host-v14.js`, 'utf8'), {
   __dirname,
   require(name) {
     if (name === 'max-api') return max
@@ -74,14 +74,14 @@ function clickPause() {
   }
   const message = destination(button)
   assert.equal(message.maxclass, 'message')
-  assert.equal(destination(message).text, 'js cv-router-control-v13.js')
+  assert.equal(destination(message).text, 'js cv-router-control-v14.js')
   controller[message.text]()
 }
-const script = readFileSync(`${__dirname}/cv-router-control-v13.js`, 'utf8')
+const script = readFileSync(`${__dirname}/cv-router-control-v14.js`, 'utf8')
 let controller = { ...context }
 runInNewContext(script, controller)
 controller.init()
-helper.stdout.write('Ready 12\n')
+helper.stdout.write('Ready 14\n')
 controller.bang()
 assert.equal(commands(), null)
 liveReady = true
@@ -196,7 +196,7 @@ assert.equal(commands(), 'stop\n')
 controller = { ...context }
 runInNewContext(script, controller)
 controller.init()
-helper.stdout.write('Ready 12\naudio [["new","Other",16],["uid","Interface",16]]\nports 1 ["Other","Keys"]\n')
+helper.stdout.write('Ready 14\naudio [["new","Other",16],["uid","Interface",16]]\nports 1 ["Other","Keys"]\n')
 controller.bang()
 assert.equal(ui.on1.value, 1)
 assert.equal(ui.ports.value, 2)
@@ -205,6 +205,24 @@ assert.equal(ui.interfaces.value, 2)
 assert.equal(ui.send1.hidden, false)
 for (let i = 0; i < 120; i++) controller.bang()
 assert.equal(commands(), 'watch Keys\n'.repeat(6))
+assert.deepEqual(ui.send2.items, ['Gate', 'Pitch', 'Velocity', 'CC'])
+assert.equal(ui.cc2.hidden, true)
+ui.send2.value = 3
+ui.on2.value = 1
+controller.bang()
+assert.equal(ui.cc2.hidden, false)
+assert.equal(commands(), 'arm 2 1 1 0 2 1 3 74 uid Keys\n')
+ui.cc2.value = 127
+controller.selectBank(1)
+assert.equal(ui.cc2.hidden, true)
+controller.bang()
+assert.equal(commands(), 'arm 2 1 1 0 2 1 3 127 uid Keys\n')
+controller.selectBank(0)
+assert.equal(ui.cc2.hidden, false)
+ui.send2.value = 2
+controller.bang()
+assert.equal(ui.cc2.hidden, true)
+assert.equal(commands(), 'arm 2 1 1 0 2 1 2 uid Keys\n')
 controller.changed(['is_active', 0])
 assert.equal(commands(), 'stop\n')
 helper.emit('close')

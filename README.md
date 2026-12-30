@@ -1,12 +1,12 @@
 # CV Router for Ableton Live
 
-I wanted to play several voices on my modular synth without adding a track with CV Instrument for each MIDI channel. CV Router is a Max for Live device that turns notes on up to 16 MIDI channels into control voltages from one track.
+I wanted to play several voices on my modular synth without adding a track with CV Instrument for each MIDI channel. CV Router is a Max for Live device that turns notes and control changes on up to 16 MIDI channels into control voltages from one track.
 
-![CV Router running with two voices on outputs 9 through 13](docs/cv-output-running.png)
+![Two voices and CC 74 on output 14](docs/cv-output-running.png)
 
 ## Usage at a glance
 
-Here's how I'd patch two voices. On channel 1, output 9 opens the envelope, 10 sets the oscillator's pitch and 11 controls how loud the note is. For the second voice I only need a gate and pitch, so I've assigned outputs 12 and 13 to channel 2.
+Here's how I'd patch two voices. On channel 1, output 9 opens the envelope, 10 sets the oscillator's pitch and 11 controls how loud the note is. On channel 2, outputs 12 and 13 play the second voice. I'd patch output 14 into the filter's cutoff input so I can open it up with CC 74.
 
 Both pictures are renders of the device with example settings. Check your interface's routing before using those numbers.
 
@@ -30,6 +30,8 @@ Disconnect speakers, headphones and modules first. CV Router writes directly to 
 
 Click `Unpause` and play a new note. Add `Pitch` on the same channel for 1 V per octave. MIDI note 60 gives you 0 V and 72 gives you 1 V. `Velocity` goes up to 5 V at 127. Both keep their last value when you release the key. For drums, a gate per channel is often enough.
 
+To control the filter in the example, choose `Ch 2` and `CC` on output 14. Drag or type the number next to `CC` to set it to 74. Send CC 74 on channel 2 from your controller or a Kenter Mod lane. Values 0 to 127 give you 0 to 5 V, even when no notes are playing.
+
 The `Outputs` menu changes which eight rows you see. The other pages keep playing. If you use Kenter, choose `Kenter CV` to let Kenter Bridge send notes early for tighter timing. You don't need Kenter to use the device.
 
 ## Troubleshooting
@@ -38,7 +40,7 @@ An amber line marks a missing connection. If you switch to another interface, yo
 
 ## Testing
 
-The Mac helper was tested with a virtual CoreMIDI source and BlackHole 2ch on macOS. The tests use simulated buffers for the ES-9 and a mock for Live's controls. This standalone version hasn't been tested in Live or measured on physical hardware.
+I loaded the version before CC support in Ableton Live on a Mac with an ES-9 connected. My output settings survived the upgrade, and Pause and Unpause stopped and restarted audio. The CC tests used virtual CoreMIDI and a simulated Kenter connection with BlackHole 2ch. I haven't measured this version's voltages at the jacks.
 
 ## Changelog
 

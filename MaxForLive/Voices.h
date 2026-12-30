@@ -7,11 +7,27 @@ constexpr int maxChannels = 128;
 
 
 struct Output {
-    enum { Gate, Pitch, Velocity };
-    int channel = 0, mode = Gate;
+    enum { Gate, Pitch, Velocity, CC };
+    int channel = 0, mode = Gate, controller = 0;
 
     bool valid() const {
-        return channel >= 0 && channel <= 16 && mode >= Gate && mode <= Velocity;
+        return channel >= 0 && channel <= 16 && mode >= Gate && mode <= CC && controller >= 0 && controller <= 127;
+    }
+};
+
+struct Ramp {
+    float level = 0, target = 0, step = 0;
+    int remaining = 0;
+
+    void move(int value, int frames) {
+        target = value / 254.f;
+        remaining = frames;
+        step = (target - level) / frames;
+    }
+
+    float sample() {
+        if (remaining) level = --remaining ? level + step : target;
+        return level;
     }
 };
 

@@ -24,6 +24,12 @@ For one synth, assign Gate, Pitch and Velocity to three outputs on the same MIDI
 
 Pitch uses 1 V/octave (C3 = 0 V, C4 = +1 V). Velocity scales linearly to 5 V at 127. Both follow the last held key and hold after release.
 
+## Send a Mod lane to a jack
+
+Set a Kenter Mod lane to MIDI CC, channel 2, controller 74. Choose **Kenter CV** in CV Router. On a verified output, choose **Ch 2** and **CC**, then drag or type the controller number next to **CC**. Turn the output on. You can use another row for Gate or a different controller on the same channel.
+
+The output starts at 0 V and takes 3 ms to reach each new value. A value of 127 gives you 5 V. Releasing a note leaves the voltage alone. Pause and MIDI Stop clear it. Avoid CC 120 and 123 for modulation: these messages also silence the channel. Kenter uses CC 123 when the last connected player stops.
+
 ## Timing
 
 **Kenter CV** receives notes and their target times directly from Bridge over a local socket. Disconnecting Bridge clears held notes. CV Router reconnects when Bridge returns. If an older Bridge still shows **Kenter CV** in Live’s MIDI settings, disable Track for that port to avoid doubled notes, or update Bridge. CV Router also accepts ordinary CoreMIDI sources such as the OXI One and preserves their MIDI channels.

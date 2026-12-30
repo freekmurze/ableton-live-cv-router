@@ -5,6 +5,7 @@ var panel = this.patcher;
 var device, ready = false, paused = false, ticks = 0;
 var source = '-', names = [], endpoint = -1, page = 0;
 var routing = {}, shown = '', failure = '';
+var ccRows = [];
 
 function ui(name) { return panel.getnamed(name); }
 function value(name) { return Math.round(Number(ui(name).getvalueof())); }
@@ -67,6 +68,20 @@ function outputRows() {
     for (var i = 1; i <= 128; i++) {
         var hide = i <= page * 8 || i > (page + 1) * 8 || i > count;
         ui('number' + i).hidden = ui('on' + i).hidden = ui('midi' + i).hidden = ui('send' + i).hidden = hide;
+        ui('cc' + i).hidden = true;
+    }
+    ccRows = [];
+    showControllers();
+}
+
+function showControllers() {
+    var end = Math.min(page * 8 + 8, routing.count || 8);
+    for (var i = page * 8 + 1; i <= end; i++) {
+        var cc = value('send' + i) === 3;
+        if (ccRows[i] === cc) continue;
+        ccRows[i] = cc;
+        ui('send' + i).message('presentation_rect', 136, 20 + (i - 1) % 8 * 18, cc ? 42 : 84, 17);
+        ui('cc' + i).hidden = !cc;
     }
 }
 
@@ -177,16 +192,20 @@ function offline(text) {
 }
 
 function settings() {
-    var n = routing.count, values = [];
+    var n = routing.count, values = [], count = 0;
     routing.prompt = [];
     if (!n && routing.devices && routing.uid !== '-') routing.prompt = ['Interface disconnected', 'interfaces'];
     else if (source !== '-' && endpoint === 0) routing.prompt = ['MIDI disconnected', 'ports'];
     for (var jack = 1; jack <= (n || 128); jack++) {
-        if (value('on' + jack)) values.push(jack, value('midi' + jack) + 1, value('send' + jack));
+        if (!value('on' + jack)) continue;
+        var mode = value('send' + jack);
+        values.push(jack, value('midi' + jack) + 1, mode);
+        if (mode === 3) values.push(value('cc' + jack));
+        count++;
     }
     routing.enabled = values.length > 0;
     if (!routing.enabled || !n || source === '-' || endpoint <= 0) return null;
-    values.unshift(values.length / 3);
+    values.unshift(count);
     values.push(routing.uid, source);
     return values;
 }
@@ -207,6 +226,7 @@ function display() {
 
 function bang() {
     if (!device) return;
+    showControllers();
     if (!(Number(device.id) > 0)) {
         stop();
         device.path = 'this_device';

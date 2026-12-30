@@ -28,6 +28,8 @@ def param(kind, name, label, rect, initial, options=None, **attrs):
                 parameter_initial_enable=1, parameter_initial=[initial])
     if options:
         data.update(parameter_type=2, parameter_enum=options, parameter_mmax=len(options) - 1)
+    elif kind == 'live.numbox':
+        data.update(parameter_type=1, parameter_mmin=0, parameter_mmax=127, parameter_unitstyle=0)
     else:
         data.update(parameter_type=3)
     x, y, w, h = rect
@@ -80,10 +82,10 @@ for jack in range(1, 129):
     param('live.menu', f'midi{jack}', f'Jack {jack} Channel', (77, y, 55, 17),
           ((jack - 1) // 3) % 16, channels, hidden=hidden, number=base + 1)
     param('live.menu', f'send{jack}', f'Jack {jack} Send', (136, y, 84, 17),
-          (jack - 1) % 3, ['Gate', 'Pitch', 'Velocity'], hidden=hidden, number=base + 2)
+          (jack - 1) % 3, ['Gate', 'Pitch', 'Velocity', 'CC'], hidden=hidden, number=base + 2)
 
-controller = obj(10, 350, 'js cv-router-control-v13.js')
-host = obj(10, 398, 'node.script cv-router-host-v13.js @autostart 1')
+controller = obj(10, 350, 'js cv-router-control-v14.js')
+host = obj(10, 398, 'node.script cv-router-host-v14.js @autostart 1')
 
 wire(pause, click := box('message', 10, 175, 110, 'togglePause', visible=False))
 wire(click, controller)
@@ -116,6 +118,10 @@ for name, y in [('missingAudio', 59), ('missingMidi', 100)]:
 param('textedit', 'lastOutputUID', 'Last output interface', (480, 520, 176, 18), '-', visible=False, number=823)
 param('live.text', 'sourceCleared', 'MIDI input cleared', (480, 180, 94, 18), 0, ['No', 'Yes'], visible=False, number=824)
 
+for jack in range(1, 129):
+    y = 20 + (jack - 1) % 8 * 18
+    param('live.numbox', f'cc{jack}', f'Jack {jack} CC', (181, y, 39, 17), 74, hidden=1, number=2000 + jack)
+
 patch = dict(fileversion=1, appversion=dict(major=9, minor=0, revision=0, architecture='x64', modernui=1),
              classnamespace='box', rect=[0, 0, 712, 540], openinpresentation=1, devicewidth=370.,
              boxes=boxes, lines=lines, parameters=parameters)
@@ -129,5 +135,5 @@ path.write_bytes(header + payload)
 decoded, kind = read_amxd(path)
 assert kind == 'audio_effect' and decoded == document
 names = [entry['box']['varname'] for entry in boxes if 'varname' in entry['box']]
-assert len(parameters) == 388 and len(set(names)) == len(names)
+assert len(parameters) == 516 and len(set(names)) == len(names)
 assert len({entry['box']['id'] for entry in boxes}) == len(boxes)

@@ -133,6 +133,7 @@ struct Events {
         int key() const { return (word >> 8) & 127; }
         int value() const { return word & 127; }
         bool onset() const { return kind() == 9 && value(); }
+        bool panic() const { return kind() == 11 && (key() == 120 || key() == 123); }
         bool stop() const { return word >> 28 == 1; }
     } ring[1024];
     std::atomic<unsigned> read{0}, write{0};
@@ -152,8 +153,7 @@ struct Events {
     void push(Event event) {
         auto type = event.word >> 28;
         if (type != 2 && !(type == 1 && ((event.word >> 16) & 255) == 0xfc)) return;
-        if (!event.stop() && event.kind() != 8 && event.kind() != 9 &&
-            !(event.kind() == 11 && (event.key() == 120 || event.key() == 123))) return;
+        if (!event.stop() && event.kind() != 8 && event.kind() != 9 && event.kind() != 11) return;
         auto index = write.load();
         if (index - read >= 1024) { overflow = true; return; }
         ring[index % 1024] = event;
@@ -227,7 +227,7 @@ struct Timeline {
             int pos = count;
             while (pos && items[pos - 1].time > e.time) --pos;
             // A disconnect can send an immediate release after scheduling future notes.
-            if (!e.onset()) {
+            if (e.stop() || e.panic() || (e.kind() != 11 && !e.onset())) {
                 auto tail = std::remove_if(items + pos, items + count, [&](auto &future) {
                     if (e.stop()) return true;
                     if (future.stop() || future.channel() != e.channel()) return false;
@@ -272,6 +272,8 @@ struct Session : Routing {
     Routing pending;
     std::atomic<bool> changed{false};
     Voice voices[16];
+    Ramp modulation[maxChannels];
+    int rampFrames = 1;
     Timeline timeline;
     UInt32 latency = 0;
     int channelTotal = 0;
@@ -309,19 +311,31 @@ struct Session : Routing {
         if (!to.map(out, channelTotal)) events->failed = "Audio layout changed";
         if (events->failed) { silenced = true; return; }
         if (changed) {
+            for (int j = 0; j < channelTotal; ++j) {
+                auto &a = outputs[j], &b = pending.outputs[j];
+                if (a.channel != b.channel || a.mode != b.mode || a.controller != b.controller) modulation[j] = {};
+            }
             static_cast<Routing &>(*this) = pending;
             changed = false;
         }
-        if (!timeline.collect(*events)) for (auto &v : voices) { v = {}; v.low = gap; }
+        if (!timeline.collect(*events)) silence();
         int head = 0, look = 0;
         const Events::Event *upcoming[16] = {};
         for (unsigned i = 0; i < to.frames; ++i) {
             double time = outputTime + (double(latency) + i) * ticks;
             while (head < timeline.count && timeline.items[head].time <= time) {
                 auto &e = timeline.items[head++];
-                if (e.stop()) {
-                    for (auto &v : voices) { v = {}; v.low = gap; }
-                } else voices[e.channel()].message(e.kind(), e.key(), e.value(), gap);
+                if (e.stop()) silence();
+                else {
+                    voices[e.channel()].message(e.kind(), e.key(), e.value(), gap);
+                    if (e.kind() == 11) for (int j = 0; j < channelTotal; ++j) {
+                        auto &v = outputs[j];
+                        if (v.mode != Output::CC || v.channel != e.channel() + 1) continue;
+                        // Bridge sends All Notes Off on every channel when playback stops.
+                        if (e.panic()) modulation[j] = {};
+                        if (v.controller == e.key()) modulation[j].move(e.value(), rampFrames);
+                    }
+                }
                 if (upcoming[e.channel()] == &e) upcoming[e.channel()] = nullptr;
             }
             // Lower a held gate before a known retrigger. Preview pitch and velocity
@@ -337,6 +351,10 @@ struct Session : Routing {
                 auto &v = outputs[j];
                 if (!v.channel) continue;
                 auto &sample = to.jack[j][i];
+                if (v.mode == Output::CC) {
+                    sample = modulation[j].sample();
+                    continue;
+                }
                 if (v.mode != Output::Gate) {
                     auto &voice = voices[v.channel - 1];
                     auto next = upcoming[v.channel - 1];
@@ -354,6 +372,11 @@ struct Session : Routing {
         }
     }
 
+    void silence() {
+        for (auto &v : voices) { v = {}; v.low = gap; }
+        std::fill_n(modulation, channelTotal, Ramp{});
+    }
+
     const char *configure(std::istringstream &line) {
         int highest = 0;
         int count;
@@ -362,7 +385,7 @@ struct Session : Routing {
             int dest;
             Output v;
             if (!(line >> dest >> v.channel >> v.mode) || dest <= highest || dest > maxChannels ||
-                !v.channel || !v.valid()) return "Invalid output settings";
+                (v.mode == Output::CC && !(line >> v.controller)) || !v.channel || !v.valid()) return "Invalid output settings";
             outputs[dest - 1] = v;
             highest = dest;
         }
@@ -388,6 +411,7 @@ struct Session : Routing {
             return "Check audio sample rate";
         ticks = AudioGetHostClockFrequency() / rate;
         gap = int(ceil(rate * .002));
+        rampFrames = int(ceil(rate * .003));
         for (auto &v : voices) v.low = gap;
         latency = outputLatency(device);
         auto queue = events;
@@ -460,7 +484,7 @@ int main() {
     }
     if (MIDIClientCreate(CFSTR("CV Router"), nullptr, nullptr, &client)) { puts("Check MIDI access"); return 1; }
     const auto live = liveAncestor();
-    puts("Ready 12");
+    puts("Ready 14");
     std::unique_ptr<Session> session;
     fcntl(STDIN_FILENO, F_SETFL, O_NONBLOCK);
     std::string pending;

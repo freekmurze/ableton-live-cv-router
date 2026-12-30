@@ -18,7 +18,7 @@ helper.on('close', () => {
 })
 helper.stdin.on('error', error => max.post(error.message))
 createInterface({ input: helper.stdout }).on('line', line => {
-  if (line === 'Ready 12') {
+  if (line === 'Ready 14') {
     ready = true
     return max.outlet('online', 1)
   }

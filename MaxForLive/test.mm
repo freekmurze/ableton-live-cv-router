@@ -4,8 +4,46 @@
 #include <cassert>
 
 int main() {
-    for (Output bad : {Output{17}, Output{1, 3}})
+    for (Output bad : {Output{17}, Output{1, 4}, Output{1, Output::CC, -1}, Output{1, Output::CC, 128}})
         assert(!bad.valid());
+    {
+        Session mod;
+        mod.channelTotal = 4;
+        mod.ticks = 1;
+        mod.rampFrames = 4;
+        mod.outputs[0] = {2, Output::Gate};
+        mod.outputs[1] = {2, Output::CC, 74};
+        mod.outputs[2] = {2, Output::CC, 0};
+        mod.outputs[3] = {1, Output::CC, 74};
+        float frames[8][4] = {};
+        AudioBufferList out = {1, {{4, sizeof frames, frames}}};
+        // An earlier CC must not cancel a future note or another CC on the same channel.
+        mod.events->push({103, 0x20914a7f});
+        mod.events->push({104, 0x20b10040});
+        mod.events->push({102, 0x20b14a7f});
+        mod.events->push({107, 0x20814a00});
+        mod.render(100, &out);
+        for (int i = 0; i < 8; ++i) {
+            assert(frames[i][0] == (i >= 3 && i < 7 ? .5f : 0));
+            assert(frames[i][1] == std::clamp(i - 1, 0, 4) * .125f);
+            assert(!frames[i][3]);
+        }
+        assert(frames[7][2] == 64.f / 254);
+        mod.events->push({109, 0x20b14a00});
+        mod.events->push({111, 0x20b14a7f});
+        mod.render(108, &out);
+        assert(frames[0][1] == .5f && frames[2][1] == .25f && frames[3][1] == .3125f);
+        assert(frames[7][1] == .5f && frames[7][2] == 64.f / 254);
+        for (UInt32 stop : {0x20b17800u, 0x20b17b00u, 0x10fc0000u}) {
+            mod.events->push({116, 0x20913c7f});
+            mod.events->push({116, 0x20b14a7f});
+            mod.events->push({122, 0x20b14a7f});
+            mod.events->push({120, stop});
+            mod.render(116, &out);
+            assert(frames[3][0] == .5f && frames[3][1] == .5f);
+            for (int i = 4; i < 8; ++i) for (float sample : frames[i]) assert(!sample);
+        }
+    }
     Session bank;
     bank.channelTotal = 24;
     bank.voices[0].message(9, 60, 127, 0);

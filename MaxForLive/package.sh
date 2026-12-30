@@ -11,7 +11,7 @@ trap '/bin/rm -rf "$stage"' EXIT
 folder="$stage/CV Router"
 /bin/mkdir -p "$folder/build"
 /usr/bin/install -m 755 "$helper" "$folder/build/cv-router"
-/bin/cp 'CV Router.amxd' cv-router-control-v13.js cv-router-host-v13.js ../LICENSE.md Setup.txt "$folder/"
+/bin/cp 'CV Router.amxd' cv-router-control-v14.js cv-router-host-v14.js ../LICENSE.md Setup.txt "$folder/"
 archive="$PWD/../CV-Router.zip"
 (cd "$stage" && /usr/bin/zip -q -X -r CV-Router.zip 'CV Router')
 /bin/mv "$stage/CV-Router.zip" "$archive"
