@@ -6,16 +6,23 @@ const { createInterface } = require('node:readline')
 
 const helper = spawn(join(__dirname, 'build', 'cv-router'))
 let ready = false
-const error = text => max.outlet('offline', text)
-helper.on('error', e => { max.post(e.message); error('Run build.sh and reload') })
-helper.on('exit', () => { if (ready) { ready = false; max.outlet('offline', 'Helper closed. Reload device') } })
+let reported = false
+function error(text) {
+  reported = true
+  max.outlet('offline', text)
+}
+helper.on('error', e => { max.post(e.message); error('Reinstall CV Router') })
+helper.on('close', () => {
+  if (!reported) error(ready ? 'Reload CV Router' : 'Check macOS security')
+  ready = false
+})
 helper.stdin.on('error', error => max.post(error.message))
 createInterface({ input: helper.stdout }).on('line', line => {
   if (line === 'Ready 12') {
     ready = true
     return max.outlet('online', 1)
   }
-  if (line.startsWith('Ready')) return error('Run build.sh again and reload')
+  if (line.startsWith('Ready')) return error('Reinstall CV Router')
   if (line.startsWith('audio ')) return max.outlet('audio', line.slice(6))
   if (line.startsWith('ports ')) {
     const end = line.indexOf(' ', 6)
@@ -27,7 +34,7 @@ createInterface({ input: helper.stdout }).on('line', line => {
 createInterface({ input: helper.stderr }).on('line', text => max.post(text))
 
 function send(line) {
-  if (!ready || !helper.stdin.writable) return error('Run build.sh and reload')
+  if (!ready || !helper.stdin.writable) return error('Reload CV Router')
   if (/[\r\n\0]/.test(line)) return error('Choose a different MIDI input')
   helper.stdin.write(`${line}\n`)
 }

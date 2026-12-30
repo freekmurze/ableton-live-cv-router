@@ -1,0 +1,18 @@
+CV Router for Ableton Live with Max 9
+Mac with Apple silicon or Intel, macOS 11.7.10 or later
+
+Keep this folder together. Drag CV Router.amxd onto one empty audio track
+in Live and choose No Input. You only need one copy for all MIDI channels.
+
+Disconnect speakers, headphones and modules before testing. Use DC-coupled
+outputs reserved for CV. Live's mute, volume and transport won't stop them.
+
+Choose your MIDI input and audio interface. Check which Core Audio output
+feeds your jack and make sure it doesn't also feed your monitors. Set that
+row to Ch 1 and Gate, then turn it on. With a ±10 V interface, a meter should
+read about 5 V while you hold a note and 0 V on release or Pause.
+
+Pause before patching. Saved routes start when you reopen a Set, even if
+you saved it while paused. Turn unused outputs off on every page.
+
+https://github.com/freekmurze/ableton-live-cv-router
