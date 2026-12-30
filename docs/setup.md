@@ -4,7 +4,13 @@
 
 **Pause** stops all outputs. The button turns amber and reads **Unpause**. Live’s transport does not control routing.
 
-Back up your Set before upgrading. Close Live, replace the whole `MaxForLive` folder in place and run `sh MaxForLive/build.sh` from its parent folder with Apple's Command Line Tools. Reopen a copy of the Set and check the interface and outputs on every page. If Live kept the old layout, replace the device and reselect the routes. For a new Set, load one [CV Router.amxd](../MaxForLive/CV%20Router.amxd) on an empty audio track with **No Input** in Live Suite with Max 9.
+## Installation
+
+1. [Download CV-Router.zip](https://github.com/freekmurze/ableton-live-cv-router/releases/latest/download/CV-Router.zip) for Intel or Apple silicon Macs running macOS 11.7.10 or later.
+2. Unzip it in Finder. Keep the `CV Router` folder together, including the `build` folder.
+3. In Live with Max for Live and Max 9, drag `CV Router.amxd` onto an empty audio track with **No Input**. One copy handles all channels.
+
+Upgrading? Back up your Set and quit Live before replacing the whole folder in place. Open a copy of the Set and check the interface and outputs on every page before reconnecting anything.
 
 **Reopening the Set activates saved routes**, even if you saved while paused. Turn unused rows **Off**. Pause before switching interfaces or repatching. The device now assumes [ES-9 levels](https://www.expert-sleepers.co.uk/es9.html) of approximately ±10 V at full scale.
 

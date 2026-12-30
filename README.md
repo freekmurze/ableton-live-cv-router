@@ -12,11 +12,11 @@ Both pictures are renders of the device with example settings. Check your interf
 
 ## Installation
 
-You'll need a Mac, Ableton Live with Max for Live and Max 9, a MIDI source and an audio interface with DC-coupled outputs. The voltage calculations assume ±10 V at full scale, as on the Expert Sleepers ES-9.
+You'll need an Intel or Apple silicon Mac running macOS 11.7.10 or later, Ableton Live with Max for Live and Max 9, a MIDI source and an audio interface with DC-coupled outputs. The voltage calculations assume ±10 V at full scale, as on the Expert Sleepers ES-9.
 
-1. [Download ableton-live-cv-router](https://github.com/freekmurze/ableton-live-cv-router/archive/refs/heads/main.zip), unzip it and put the folder somewhere you'll keep it.
-2. Open Terminal in that folder and run `sh MaxForLive/build.sh` once. If you don't have Apple's command line tools, run `xcode-select --install` first.
-3. Drag [CV Router.amxd](MaxForLive/CV%20Router.amxd) onto an empty audio track with `No Input`. Keep the entire `MaxForLive` folder together.
+1. [Download CV-Router.zip](https://github.com/freekmurze/ableton-live-cv-router/releases/latest/download/CV-Router.zip) and unzip it in Finder.
+2. Move the entire `CV Router` folder somewhere you'll keep it. The device needs the other files in that folder.
+3. Drag `CV Router.amxd` onto an empty audio track in Live and choose `No Input`.
 
 ## Usage
 
@@ -36,7 +36,7 @@ The `Outputs` menu changes which eight rows you see. The other pages keep playin
 
 ## Troubleshooting
 
-An amber line marks a missing connection. If you switch to another interface, you'll need to turn the outputs back on. If Live asks you to reload, quit Live, run the build command again and reopen the Set. The [setup guide](docs/setup.md) covers routing, retriggers and timing.
+An amber line marks a missing connection. If you switch to another interface, you'll need to turn the outputs back on. If Live asks you to reinstall, quit Live and replace the whole folder with a fresh copy from the zip. The [setup guide](docs/setup.md) covers routing, retriggers and timing.
 
 ## Testing
 
@@ -71,3 +71,5 @@ uv run MaxForLive/device.py
 sh MaxForLive/build.sh test
 node MaxForLive/test-control.cjs
 ```
+
+For a local build, `build.sh` signs the universal helper ad hoc. To prepare a release, set `SIGN_IDENTITY` to your full Developer ID Application identity when running `sh MaxForLive/build.sh`, then run `sh MaxForLive/package.sh`. Notarize `CV-Router.zip` before publishing it.
