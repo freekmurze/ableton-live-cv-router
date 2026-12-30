@@ -19,7 +19,7 @@ const max = {
   addHandlers(map) { Object.assign(handlers, map) },
   outlet(name, ...args) { controller[name](...args) },
 }
-runInNewContext(readFileSync(`${__dirname}/cv-router-host-v12.js`, 'utf8'), {
+runInNewContext(readFileSync(`${__dirname}/cv-router-host-v13.js`, 'utf8'), {
   __dirname,
   require(name) {
     if (name === 'max-api') return max
@@ -41,13 +41,21 @@ for (const { box } of patch.boxes) {
       if (key === 'clear') this.items = []
       else if (key === 'append') this.items.push(value)
       else if (key === '_parameter_range') assert.fail('Unexpected dynamic parameter range')
-      else this[key === 'set' ? 'value' : key] = value
+      else this[key === 'set' ? 'value' : key] = rest.length ? [value, ...rest] : value
     },
   }
 }
+let liveReady = false
 const context = {
   patcher: { getnamed: name => ui[name] },
-  LiveAPI: function () { this.get = key => { assert.equal(key, "is_active"); return 1 } },
+  LiveAPI: function (_, path) {
+    return {
+      id: liveReady ? 1 : 0,
+      set path(value) { assert.equal(value, path); this.id = liveReady ? 1 : 0 },
+      set property(key) { assert(this.id); assert.equal(key, 'is_active') },
+      get(key) { assert(this.id); assert.equal(key, 'is_active'); return 1 },
+    }
+  },
   outlet(index, ...message) {
     const [name, ...args] = message.flat()
     if (name === 'initialized') return // consumed by route initialized
@@ -55,11 +63,28 @@ const context = {
     handlers[name](...args)
   },
 }
-const script = readFileSync(`${__dirname}/cv-router-control-v12.js`, 'utf8')
+// A momentary live.text sends the same bang on its left outlet every click.
+function clickPause() {
+  const button = patch.boxes.find(({box}) => box.varname === 'pauseButton').box
+  assert.equal(button.mode, 0)
+  function destination(box) {
+    const wires = patch.lines.filter(({patchline: l}) => l.source[0] === box.id && l.source[1] === 0)
+    assert.equal(wires.length, 1)
+    return patch.boxes.find(({box}) => box.id === wires[0].patchline.destination[0]).box
+  }
+  const message = destination(button)
+  assert.equal(message.maxclass, 'message')
+  assert.equal(destination(message).text, 'js cv-router-control-v13.js')
+  controller[message.text]()
+}
+const script = readFileSync(`${__dirname}/cv-router-control-v13.js`, 'utf8')
 let controller = { ...context }
 runInNewContext(script, controller)
 controller.init()
 helper.stdout.write('Ready 12\n')
+controller.bang()
+assert.equal(commands(), null)
+liveReady = true
 controller.bang()
 assert.equal(commands(), 'watch -\n')
 assert.equal(ui.status.value, '')
@@ -127,9 +152,11 @@ assert.equal(ui.midi9.value, 15)
 ui.on9.value = 0
 controller.bang()
 assert.equal(commands(), 'arm 2 1 1 0 24 8 2 uid Keys\n')
-controller.setPaused(1)
+clickPause()
 assert.equal(commands(), 'stop\n')
-assert.equal(patch.boxes.find(({box}) => box.varname === "pauseButton").box.texton, "Unpause")
+assert.equal(ui.pauseButton.text, 'Unpause')
+assert.equal(ui.pauseButton.texton, 'Unpause')
+assert.deepEqual(ui.pauseButton.activebgcolor, [1, .73, .09, 1])
 controller.selectAudio(2)
 assert.equal(ui.bank.hidden, true)
 assert.equal(ui.on3.hidden, true)
@@ -138,7 +165,10 @@ controller.selectAudio(1)
 ui.on1.value = 1
 controller.bang()
 assert.equal(commands(), null)
-controller.setPaused(0)
+clickPause()
+assert.equal(ui.pauseButton.text, 'Pause')
+assert.equal(ui.pauseButton.texton, 'Pause')
+assert.deepEqual(ui.pauseButton.activebgcolor, [.83, .83, .83, 1])
 controller.bang()
 assert.equal(commands(), gate)
 
@@ -154,9 +184,9 @@ assert.equal(commands(), null)
 helper.stdout.write('audio [["uid","Interface",16]]\n')
 controller.bang()
 assert.equal(commands(), gate)
-controller.setPaused(1)
+clickPause()
 assert.equal(commands(), 'stop\n')
-controller.setPaused(0)
+clickPause()
 controller.bang()
 assert.equal(commands(), gate)
 controller.notifydeleted()

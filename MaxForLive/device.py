@@ -49,9 +49,9 @@ def label(name, x, y, w, text, h=17, **attrs):
     return box('live.comment', x, y, w, text, height=h, varname=name, fontsize=11., **attrs)
 
 
-pause = box('live.text', 225, 3, 140, 'Pause', height=19, texton='Unpause', mode=1, rounded=0,
+pause = box('live.text', 225, 3, 140, 'Pause', height=19, texton='Pause', mode=0, rounded=0,
             varname='pauseButton', parameter_enable=0, fontsize=11.,
-            activebgcolor=[.83, .83, .83, 1.], activebgoncolor=[1., .73, .09, 1.],
+            activebgcolor=[.83, .83, .83, 1.], activebgoncolor=[.83, .83, .83, 1.],
             activetextcolor=[.1, .1, .1, 1.], activetextoncolor=[.1, .1, .1, 1.])
 label('audioLabel', 225, 22, 140, 'Audio output')
 audio = box('umenu', 225, 39, 140, height=19, items=['Choose interface'], varname='interfaces', fontsize=11.)
@@ -82,11 +82,12 @@ for jack in range(1, 129):
     param('live.menu', f'send{jack}', f'Jack {jack} Send', (136, y, 84, 17),
           (jack - 1) % 3, ['Gate', 'Pitch', 'Velocity'], hidden=hidden, number=base + 2)
 
-controller = obj(10, 350, 'js cv-router-control-v12.js')
-host = obj(10, 398, 'node.script cv-router-host-v12.js @autostart 1')
+controller = obj(10, 350, 'js cv-router-control-v13.js')
+host = obj(10, 398, 'node.script cv-router-host-v13.js @autostart 1')
 
-for i, (control, name) in enumerate([(audio, 'selectAudio'), (pause, 'setPaused'),
-                                     (source, 'choose'), (bank, 'selectBank')]):
+wire(pause, click := box('message', 10, 175, 110, 'togglePause', visible=False))
+wire(click, controller)
+for i, (control, name) in enumerate([(audio, 'selectAudio'), (source, 'choose'), (bank, 'selectBank')]):
     prefix = box('newobj', 10 + i * 120, 200, 110, 'prepend ' + name, visible=False)
     wire(control, prefix)
     wire(prefix, controller)

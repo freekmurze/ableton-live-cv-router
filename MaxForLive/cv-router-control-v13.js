@@ -21,9 +21,9 @@ function init() {
     endpoint = -1;
     page = ticks = 0;
     routing = { uid: saved('outputUID'), devices: null, count: 0, armed: '', retry: 0, issue: '', prompt: [] };
-    ui('pauseButton').message('set', paused ? 1 : 0);
+    showPause();
     device = new LiveAPI(changed, 'this_device');
-    device.property = 'is_active';
+    if (Number(device.id) > 0) device.property = 'is_active';
     outputRows();
     interfaceMenu();
     shown = '';
@@ -140,10 +140,18 @@ function choose(index) {
     if (ready) outlet(0, 'listen', source);
 }
 
-function setPaused(state) {
-    paused = !!state;
+function showPause() {
+    var button = ui('pauseButton'), label = paused ? 'Unpause' : 'Pause';
+    button.message('text', label);
+    button.message('texton', label);
+    button.message('activebgcolor', paused ? 1 : .83, paused ? .73 : .83, paused ? .09 : .83, 1);
+    button.message('activebgoncolor', paused ? 1 : .83, paused ? .73 : .83, paused ? .09 : .83, 1);
+}
+
+function togglePause() {
+    paused = !paused;
     if (paused) stop();
-    display();
+    showPause();
 }
 
 function stop() {
@@ -199,6 +207,12 @@ function display() {
 
 function bang() {
     if (!device) return;
+    if (!(Number(device.id) > 0)) {
+        stop();
+        device.path = 'this_device';
+        if (!(Number(device.id) > 0)) return;
+        device.property = 'is_active';
+    }
     if (ready && ticks % 20 === 0) outlet(0, 'listen', source);
     ticks++;
     var active = Number(device.get('is_active'));
